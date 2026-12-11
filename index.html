@@ -319,6 +319,22 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:60
 .bk-link:hover{text-decoration:underline}
 .bk-disc{display:inline-block;align-self:flex-start;margin-top:6px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
 @media (max-width:860px){.bk-grid{grid-template-columns:1fr}.bk-cover{width:74px;height:110px}.bk-ct{font-size:calc(var(--fs,12px) * .76)}.bk-ca{font-size:8.5px}}
+
+.mnav-btn,.mnav-fab,.mnav-bd{display:none}
+@media (max-width:860px){
+  .side{position:fixed;top:0;left:0;bottom:0;height:100%;width:68px;z-index:60;flex-direction:column;align-items:center;padding:14px 8px;gap:10px;overflow-y:auto;overflow-x:hidden;transform:translateX(-100%);transition:transform .22s ease;box-shadow:none}
+  .side.open{transform:none;box-shadow:6px 0 24px rgba(0,0,0,.35)}
+  .brand{padding:0 0 4px}
+  .btn-add{margin:0 0 6px;width:44px;height:44px;padding:0}
+  .nav{flex-direction:column;gap:4px}.nav a{justify-content:center;width:44px;height:44px;padding:0}
+  .nav svg{width:20px;height:20px}
+  .mnav-bd{display:block;position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .22s}
+  .mnav-bd.open{opacity:1;pointer-events:auto}
+  .mnav-btn{display:grid;place-items:center;width:38px;height:38px;flex:none;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:10px;cursor:pointer;margin-right:-2px}
+  .mnav-fab{display:grid;place-items:center;position:fixed;top:10px;left:10px;z-index:50;width:42px;height:42px;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .15s}
+  .mnav-fab.show{opacity:1;pointer-events:auto}
+  .mnav-btn svg,.mnav-fab svg{width:20px;height:20px}
+}
 </style>
 </head>
 <body>
@@ -330,6 +346,7 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:60
     <nav class="nav" id="nav"></nav>
     <div class="side-foot"><div id="store-status"></div></div>
   </aside>
+  <div class="mnav-bd" id="mnav-bd"></div><button class="mnav-fab" id="mnav-fab" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <main class="main">
     <div class="topbar" id="topbar"></div>
     <div class="content" id="content"></div>
@@ -1079,7 +1096,7 @@ function renderTopbar(title, showFilters = true) {
   const accounts = [...new Set(App.trades.map(t => t.account))].sort();
   const roots = [...new Set(App.trades.map(t => t.root))].sort();
   const opt = (v, l, cur) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(l)}</option>`;
-  $("#topbar").innerHTML = `<h1>${title}</h1>
+  $("#topbar").innerHTML = `<button class="mnav-btn" aria-label="Open menu" onclick="mnavOpen()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1>${title}</h1>
     ${showFilters ? `<div class="filters">
       <select class="sel" id="f-range" aria-label="Date range">
         ${[["all", "All time"], ["today", "Today"], ["week", "This week"], ["month", "This month"], ["30", "Last 30 days"], ["90", "Last 90 days"], ["ytd", "Year to date"], ["custom", "Custom range"]].map(([v, l]) => opt(v, l, f.range)).join("")}
@@ -2764,6 +2781,16 @@ const Autocorrect = (() => {
   return { init, words: W };
 })();
 Autocorrect.init();
+
+(function(){
+  const side=document.querySelector('.side'),bd=document.getElementById('mnav-bd'),fab=document.getElementById('mnav-fab');
+  const set=o=>{side.classList.toggle('open',o);bd.classList.toggle('open',o);};
+  window.mnavOpen=()=>set(true);
+  bd.onclick=()=>set(false); fab.onclick=()=>set(true);
+  side.addEventListener('click',e=>{ if(e.target.closest('.nav a,#add-btn')) set(false); });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') set(false); });
+  const onScroll=()=>fab.classList.toggle('show',window.scrollY>70); window.addEventListener('scroll',onScroll,{passive:true}); onScroll();
+})();
 
 </script>
 </body>
