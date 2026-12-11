@@ -336,6 +336,7 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:60
   .mnav-btn svg,.mnav-fab svg{width:20px;height:20px}
 }
 </style>
+<script data-goatcounter="https://drozier.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
 <div class="loading" id="loading">Loading your journal…</div>
@@ -1901,7 +1902,7 @@ function commitFills(fresh, nTrades) {
   }
   pending = null; closeModal();
   const last = fresh.map(f => f.t).sort().pop(); if (last) App.calMonth = last.slice(0, 7);
-  recompute(); UI.toast(`Imported ${nTrades} trade${nTrades === 1 ? "" : "s"}`);
+  recompute(); UI.toast(`Imported ${nTrades} trade${nTrades === 1 ? "" : "s"}`); try { if (nTrades > 0 && window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: "trades-imported", title: "Trades imported", event: true }); } catch (e) {}
 }
 function manualForm() {
   const now = new Date(); const local = isoD(now) + "T" + String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
