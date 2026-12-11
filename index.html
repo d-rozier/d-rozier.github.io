@@ -305,6 +305,20 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:60
 .gs b{color:var(--text)}
 .gn{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:12px;display:grid;place-items:center}
 @media (max-width:860px){.guide-steps{grid-template-columns:1fr}}
+.bk-sec{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:6px 0 12px}
+.bk-sec h3{margin:0;font-size:16px}
+.bk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
+.bk-card{display:flex;gap:16px;padding:16px}
+.bk-cover{flex:none;overflow:hidden;width:92px;height:138px;border-radius:4px 8px 8px 4px;padding:12px 9px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:inset 6px 0 0 rgba(0,0,0,.18),0 4px 12px rgba(0,0,0,.25)}
+.bk-ct{font-weight:800;font-size:var(--fs,12px);line-height:1.15;text-transform:uppercase;letter-spacing:.01em}
+.bk-ca{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+.bk-body{display:flex;flex-direction:column;min-width:0}
+.bk-title{font-weight:700;font-size:15px}
+.bk-blurb{margin:8px 0 10px;color:var(--text-2);font-size:13.5px;line-height:1.5}
+.bk-link{margin-top:auto;font-weight:600;font-size:13px;text-decoration:none}
+.bk-link:hover{text-decoration:underline}
+.bk-disc{display:inline-block;align-self:flex-start;margin-top:6px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+@media (max-width:860px){.bk-grid{grid-template-columns:1fr}.bk-cover{width:74px;height:110px}.bk-ct{font-size:calc(var(--fs,12px) * .76)}.bk-ca{font-size:8.5px}}
 </style>
 </head>
 <body>
@@ -1098,14 +1112,14 @@ function renderInner() {
   const r = App.route;
   const fold = folderOf(r);
   const title = fold ? fold[1] : (PAGES.find(p => p[0] === r) || PAGES[0])[1];
-  renderTopbar(title, !fold && !["notebook", "config", "playbook"].includes(r));
+  renderTopbar(title, !fold && !["notebook", "config", "playbook", "reading"].includes(r));
   if (fold) { pageFolder($("#content"), fold); return; }
   const banner = hasSample() ? `<div class="banner"><span>You're looking at <b>sample data</b>. Import your own trades whenever you're ready.</span><span class="spacer"></span><button class="btn" onclick="removeSample()">Remove sample data</button></div>` : "";
   if (!App.trades.length && ["dashboard", "journal", "trades", "reports", "progress"].includes(r)) {
     c.innerHTML = banner + `<div class="card empty"><h2>Import your first trades</h2><p>Export your trade history from your trading platform as a CSV — Rithmic, NinjaTrader, Tradovate, TopstepX and most others work — and drop it in. Your dashboard, calendar and reports build themselves from there.</p><div class="row" style="justify-content:center"><button class="btn primary" onclick="openImport()">Import trades</button><button class="btn" onclick="loadSample()">Explore with sample data</button></div><p class="small muted" style="margin-top:14px">Everything you add is stored privately in this browser. Nothing is uploaded.</p></div>`;
     return;
   }
-  const pages = { dashboard: pageDashboard, journal: pageJournal, trades: pageTrades, reports: pageReports, playbook: pagePlaybook, progress: pageProgress, notebook: pageNotebook, config: pageConfig };
+  const pages = { reading: pageReading, dashboard: pageDashboard, journal: pageJournal, trades: pageTrades, reports: pageReports, playbook: pagePlaybook, progress: pageProgress, notebook: pageNotebook, config: pageConfig };
   (pages[r] || pageDashboard)(c, banner);
 }
 
@@ -2570,6 +2584,61 @@ function analyze(sources, manualBySource = {}) {
     <div class="row"><span class="spacer"></span><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" id="imp-go" ${fresh.length ? "" : "disabled"}>Import ${fresh.length} execution${fresh.length === 1 ? "" : "s"}</button></div>`;
   const go = $("#imp-go"); if (go) go.onclick = () => commitFills(fresh, newTrades.length);
   const adj = $("#imp-adjust"); if (adj) adj.onclick = () => mappingUI(results[0].s, results[0].r, `Check how the columns in <b>${esc(results[0].s.name)}</b> were matched.`);
+}
+
+/* ===== Public edition: Recommended Reading page ===== */
+ICONS.reading = '<path d="M4 5a2 2 0 0 1 2-2h5v17H6a2 2 0 0 0-2 2z"/><path d="M20 5a2 2 0 0 0-2-2h-5v17h5a2 2 0 0 1 2 2z"/>';
+PAGES.splice(PAGES.findIndex(p => p[0] === "config"), 0, ["reading", "Reading List"]);
+
+const READING = [
+  { group: "Mindset & discipline", note: "Where most traders actually lose — start here.", books: [
+    { title: "Trading in the Zone", url: "https://www.amazon.com/dp/0735201447", author: "Mark Douglas", c: ["#1d3557", "#e9c46a"],
+      blurb: "The classic on thinking in probabilities. Once you accept that any single trade can lose, you stop needing to be right — and start executing your plan without hesitation." },
+    { title: "Best Loser Wins", url: "https://www.amazon.com/dp/085719822X", author: "Tom Hougaard", c: ["#f1f1f1", "#111111"],
+      blurb: "A blunt look at why normal human instincts lose money in trading. The core lesson: the trader who takes small losses best is the one who survives long enough to win." },
+    { title: "One Good Trade", url: "https://www.amazon.com/dp/0470529407", author: "Mike Bellafiore", c: ["#2b2d8f", "#ffffff"],
+      blurb: "An inside look at how a professional prop firm trains new traders. Great for seeing what real process, preparation and accountability look like day to day." }
+  ]},
+  { group: "Price action & volume", note: "Learning to read what the chart is telling you.", books: [
+    { title: "Reading Price Charts Bar by Bar", url: "https://www.amazon.com/dp/0470443952", author: "Al Brooks", c: ["#232057", "#f2a541"],
+      blurb: "Dense, but worth it. A bar-by-bar breakdown of price action on intraday E-mini charts — trends, ranges and reversals. Read it slowly, with a chart open." },
+    { title: "A Complete Guide to Volume Price Analysis", url: "https://www.amazon.com/dp/B00DGA8LZC", author: "Anna Coulling", c: ["#b0175b", "#ffd23f"],
+      blurb: "A clear introduction to reading price and volume together, so you can tell real moves from fake ones. A good first step before order flow or footprint charts." },
+    { title: "Studies in Tape Reading", url: "https://www.amazon.com/dp/0870340646", author: "Rollo Tape (Richard Wyckoff)", c: ["#8a93b8", "#1b1b2f"],
+      blurb: "A 1910 classic written under a pen name by Richard Wyckoff. The tools have changed, but the lessons on reading supply and demand from the tape haven't." },
+    { title: "Mastering the Trade", url: "https://www.amazon.com/dp/1260121593", author: "John F. Carter", c: ["#1f3d2b", "#ffffff"],
+      blurb: "Practical intraday and swing setups with clear entry and exit rules, plus a good dose of trading psychology. Useful for building out your own playbook." }
+  ]},
+  { group: "Stories from the pros", note: "Perspective from traders who've been through it.", books: [
+    { title: "Market Wizards", url: "https://www.amazon.com/dp/1118273052", author: "Jack D. Schwager", c: ["#f4ead2", "#1e5a43"],
+      blurb: "Interviews with some of the most successful traders of their era. Their styles are completely different — what they share is risk management and discipline." },
+    { title: "Reminiscences of a Stock Operator", url: "https://www.amazon.com/dp/0471770884", author: "Edwin Lefèvre", c: ["#dfe9ef", "#2f6f8f"],
+      blurb: "A lightly fictionalized story of legendary speculator Jesse Livermore, first published in 1923. A hundred years later, the mistakes in it are still the ones traders make." }
+  ]}
+];
+const MY_BOOK = { title: "How Not To Lose", url: "https://www.amazon.com/dp/B0HRC74PVG", author: "D. Rozier", c: ["#0e1030", "#e0533f"],
+  sub: "A Day Trading Guide to Breaking the Break-Even Plateau",
+  blurb: "Written for traders stuck at break-even. It covers the psychology and discipline side of day trading, and lays out the mechanical E-mini futures system I trade — the same one this journal was built to track." };
+
+const amazonSearch = b => "https://www.amazon.com/s?k=" + encodeURIComponent(b.title + " " + b.author.replace(/\s*\(.*\)/, ""));
+function bookCover(b) {
+  const longest = Math.max(...b.title.split(/\s+/).map(w => w.length));
+  const fs = Math.min(12, Math.floor((74 / (longest * 0.72)) * 10) / 10);
+  return `<div class="bk-cover" style="background:${b.c[0]};color:${b.c[1]};--fs:${fs}px" aria-hidden="true"><span class="bk-ct">${esc(b.title)}</span><span class="bk-ca">${esc(b.author.replace(/\s*\(.*\)/, ""))}</span></div>`;
+}
+function bookCard(b, extra = "") {
+  return `<div class="card bk-card">${bookCover(b)}<div class="bk-body">
+    <div class="bk-title">${esc(b.title)}</div><div class="small t2">${esc(b.author)}</div>${extra}
+    <p class="bk-blurb">${esc(b.blurb)}</p>
+    <a class="bk-link" href="${esc(b.url || amazonSearch(b))}" target="_blank" rel="noopener">Find it on Amazon →</a></div></div>`;
+}
+function pageReading(c) {
+  c.innerHTML = `<div class="t2" style="max-width:760px">Books that genuinely helped me as a trader, grouped by what they help with. If you're new, start with the mindset section — that's where most of us actually lose money.</div>
+    ${READING.map(g => `<div><div class="bk-sec"><h3>${esc(g.group)}</h3><span class="small muted">${esc(g.note)}</span></div>
+      <div class="bk-grid">${g.books.map(b => bookCard(b)).join("")}</div></div>`).join("")}
+    <div><div class="bk-sec"><h3>From the person who built this journal</h3></div>
+      <div class="bk-grid">${bookCard(MY_BOOK, `<div class="small t2" style="margin-top:2px">${esc(MY_BOOK.sub)}</div><span class="bk-disc">Full disclosure: this one's mine</span>`)}</div></div>
+    <div class="small muted">These are plain Amazon links, not affiliate links, so I don't earn anything when you buy through them (my own book aside).</div>`;
 }
 
 /* ===== Autocorrect: fixes common misspellings as you type (Backspace right after a fix undoes it) ===== */
