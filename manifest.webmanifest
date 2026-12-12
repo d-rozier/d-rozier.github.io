@@ -1,6 +1,6 @@
 {
-  "name": "Trade Journal",
-  "short_name": "Trade Journal",
+  "name": "Trading Journal",
+  "short_name": "Trading Journal",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
