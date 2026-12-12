@@ -1679,7 +1679,6 @@ function pageConfig(c) {
     <div style="display:flex;flex-direction:column;gap:18px">
     <div class="card"><div class="card-h"><h3>Mistake tags</h3></div><div class="card-b"><label class="f">One per line<textarea id="cfg-mistakes" style="min-height:170px">${esc(st.mistakes.join("\n"))}</textarea></label></div></div>
     <div class="card"><div class="card-h"><h3>Emotion tags</h3></div><div class="card-b"><label class="f">One per line<textarea id="cfg-emotions" style="min-height:110px">${esc(st.emotions.join("\n"))}</textarea></label></div></div>
-    <div class="card"><div class="card-h"><h3>Writing</h3></div><div class="card-b"><label class="row" style="gap:10px;cursor:pointer"><input type="checkbox" id="cfg-ac" ${st.autocorrect === false ? "" : "checked"}> <span><b>Autocorrect</b> — fixes common misspellings when you finish a word. Press Backspace right after a fix to undo it.</span></label></div></div>
     </div>
     <div class="card"><div class="card-h"><h3>Your data</h3></div><div class="card-b" style="display:flex;flex-direction:column;gap:12px">
       <div class="t2 small">${Store.mode === "cloud" ? "Your journal is saved privately to your Claude account, so it's there on any device where you open this page." : Store.mode === "idb" ? "Your journal is saved privately in this browser — nothing is uploaded anywhere. Export a backup regularly (it includes your screenshots), and use it to move your journal to another computer." : "Storage isn't available here — data will be lost when you close the page. Export a backup."}
@@ -1697,7 +1696,7 @@ function pageConfig(c) {
   $("#cfg-risk", c).onchange = e => { saveSettingsPatch({ defaultRisk: +e.target.value || 0 }); UI.toast("Saved"); };
   $("#cfg-mistakes", c).onchange = e => { saveSettingsPatch({ mistakes: e.target.value.split("\n").map(s => s.trim()).filter(Boolean) }); UI.toast("Saved"); };
   $("#cfg-emotions", c).onchange = e => { saveSettingsPatch({ emotions: e.target.value.split("\n").map(s => s.trim()).filter(Boolean) }); UI.toast("Saved"); };
-  $("#cfg-ac", c).onchange = e => { saveSettingsPatch({ autocorrect: e.target.checked }); UI.toast(e.target.checked ? "Autocorrect on" : "Autocorrect off"); };
+  if ($("#cfg-ac", c)) $("#cfg-ac", c).onchange = e => { saveSettingsPatch({ autocorrect: e.target.checked }); UI.toast(e.target.checked ? "Autocorrect on" : "Autocorrect off"); };
   $("#cfg-backup", c).onclick = exportBackup;
   $("#cfg-csv", c).onclick = () => exportTradesCSV(App.trades);
   $("#cfg-restore", c).onchange = e => restoreBackup(e.target.files[0]);
@@ -2814,7 +2813,7 @@ const Autocorrect = (() => {
   };
   const BOUNDARY = /[\s.,!?;:)]/;
   let last = null, applying = false;
-  const enabled = () => { try { return (typeof settings === "function" ? settings().autocorrect : true) !== false; } catch { return true; } };
+  const enabled = () => true; // always on
   function eligible(el) {
     if (!el || el.readOnly || el.disabled) return false;
     if (el.tagName === "TEXTAREA") return true;
