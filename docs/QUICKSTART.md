@@ -90,7 +90,7 @@ To write a plan before you've traded, pick a date and click **+ Journal entry**.
 **Settings → Your data**:
 
 - **Export backup (JSON)**: everything, screenshots included. Keep it somewhere safe.
-- **Restore backup**: merges a backup into this journal. Trades already here aren't duplicated, and your existing notes and tags win over the backup's.
+- **Restore backup**: merges a backup into this journal. Trades already here aren't duplicated, and your existing notes and tags win over the backup's. Your playbook, commissions, risk and tag lists are merged the same way: what you've edited here stays, and anything missing is filled in from the backup.
 - **Export trades (CSV)**: a spreadsheet of your closed trades with all their tags.
 
 Restoring a backup is also how you move your journal to another computer or browser.

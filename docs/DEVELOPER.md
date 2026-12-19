@@ -100,7 +100,14 @@ Display preferences only, all prefixed `tj.`: `tj.filters`, `tj.reportTab`, `tj.
 { app: "trading-journal", version: 2, exported, days, settings, notes, gallery, shots }
 ```
 
-Gallery blobs are turned into data URLs. Restoring (the live `restoreBackup`) **merges**: fills are added by key, journal and annotation fields already in the browser win over the backup's, notes, images and screenshots are only added, and settings are restored only if the browser has none.
+Gallery blobs are turned into data URLs. Restoring (the live `restoreBackup`) **merges**: fills are added by key, journal and annotation fields already in the browser win over the backup's, notes, images and screenshots are only added, and settings are merged by `mergeSettings`:
+
+- **Setups** are matched by id. Missing ones are added with their original ids, so trade tags still point to them. If both sides have a setup, the browser's wins unless it's an unedited example from `DEFAULT_SETTINGS`. Unedited examples that aren't in the backup and aren't tagged on any trade are removed.
+- **Instruments**: blank or default `rt`, `risk` and `pv` values take the backup's, and missing instruments are added. `defaultRT` and `defaultRisk` take the backup's if they're 0.
+- **`mistakes` and `emotions`**: an unedited list takes the backup's; an edited one keeps its tags and gains any missing ones.
+- **Theme, currency and `colMaps`** are restored only if the browser has no saved settings.
+
+`settings` holds the saved values plus defaults. Backups made by older versions may have `settings: null`, if nothing had been changed.
 
 ## Other moving parts
 
