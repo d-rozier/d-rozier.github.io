@@ -6,8 +6,11 @@ The journal saves in your browser first, as before, then syncs in the background
 
 ## What you need
 
-- Python 3.8 or later, on a Mac or in WSL on Windows. On Ubuntu or Debian you may also need `sudo apt install python3-venv`.
-- A MariaDB or MySQL database this computer can reach, over Tailscale or your home network.
+- Python 3.8 or later, on a Mac or in WSL on Windows.
+  - Mac: run `python3 --version` in Terminal. If macOS offers to install the command line developer tools, accept, then run it again.
+  - WSL: on Ubuntu or Debian you may also need `sudo apt install python3-venv`.
+- A MariaDB or MySQL database this computer can reach, over Tailscale or your home network. To use Tailscale, it must be installed and connected on this computer.
+- A copy of this repo on each computer, on the `feature/mysql-sync` branch or a branch that includes it.
 
 Run all the commands below from the repo folder.
 
@@ -54,6 +57,11 @@ The first connection creates three tables: `journal_items`, `journal_image_parts
 | `server/.env is missing` | Do step 2. |
 | `Fill in … in server/.env` | Add the values it names. |
 | `Database: can't connect` | Check `server/.env`, that Tailscale is connected, and that the NAS is on. |
+| Badge says **Can't reach the server** | The server isn't running on this computer. Start it with step 3. Your changes are kept in the browser meanwhile. |
+| Badge says **Sync problem** | **Settings → Sync** shows the reason. Usually the database is unreachable: check the terminal running the server. |
+| `Too large to sync: …` | That day or note is over the server's 700 KB limit, usually from very long notes. It stays in this browser and keeps waiting. Shorten the notes to sync it. |
+| `… missing from this backup` when exporting | Some images couldn't be downloaded from the server. Export again once the badge says **Synced**. |
+| The journal is empty or out of date | Open <http://localhost:8765>, not the public site or another address. Each address has its own storage. |
 | `The journal is already running` | Open <http://localhost:8765>, or stop the other copy first. |
 | `Can't use port 8765` | Another program is using that port. Close it and try again. |
 
@@ -80,6 +88,21 @@ Keep the backup files until you've checked your totals.
 - **Delete everywhere** deletes your trades, notes and screenshots on every computer. **Reset this browser** clears only this browser's copy and downloads it again.
 - Keep exporting backups now and then. A deletion reaches every computer, and a backup is the way to undo it.
 - Close the server only when the badge says **Synced**. Unsent changes are kept in the browser either way, but other computers won't see them until this one syncs again.
+- **Reset this browser** refuses to run while changes are waiting, so you can't lose unsent work with it.
+- Backups still work as before. **Export backup** includes images that are only on the server. **Restore backup** merges the file into the journal, and the result syncs to every computer.
+- For now, keep the journal open in only one tab per browser. Several tabs are meant to work but haven't been tested.
+- Images you delete in the journal stay in the database and keep using space there.
+
+## Files in this folder
+
+| File | What it is |
+|---|---|
+| `start.sh` | Starts the server, installing PyMySQL the first time |
+| `server.py` | The server |
+| `env.example` | Template for `.env` |
+| `.env` | Your database details and password. Not in git |
+| `db_test.py` | Checks the database connection step by step |
+| `test_server.py` | The server's tests |
 
 ## Run the tests
 
