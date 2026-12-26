@@ -908,7 +908,7 @@ const Store = (() => {
   async function exportAll() {
     const gallery = {};
     for (const [id, g] of Object.entries(state.gallery)) { const { blob, ...rest } = g; gallery[id] = { ...rest, img: g.img || (blob ? await blobToDataURL(blob) : null) }; }
-    return { app: "trading-journal", version: 2, exported: new Date().toISOString(), days: state.days, settings: state.settings, notes: state.notes, gallery, shots: state.shots };
+    return { app: "trading-journal", version: 2, exported: new Date().toISOString(), days: state.days, settings: settings(), notes: state.notes, gallery, shots: state.shots };
   }
   function importGallery(id, g) {
     if (state.gallery[id]) return false;
@@ -2256,6 +2256,46 @@ async function exportBackup() {
   const data = JSON.stringify(await Store.exportAll());
   offerDownload("trade-journal-backup-" + isoD(new Date()) + ".json", data, "application/json");
 }
+// Merge a backup's setups, commissions, risk and tags into the current settings.
+// Edits made in this browser win; blanks and untouched defaults take the backup's value.
+function mergeSettings(cur, bak) {
+  const D = DEFAULT_SETTINGS, blank = v => v === "" || v === null || v === undefined;
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const out = { ...cur };
+
+  if (Array.isArray(bak.setups)) {
+    const text = s => [s.name, s.desc || "", rulesOf(s).map(r => r.text)];
+    const isExample = s => D.setups.some(d => d.id === s.id && same(text(d), text(s)));
+    const used = new Set(Object.values(Store.state.days).flatMap(d => Object.values((d && d.ann) || {}).map(a => a.setup)));
+    const theirs = new Map(bak.setups.map(s => [s.id, s])), mine = new Set(cur.setups.map(s => s.id));
+    if (cur.setups.every(isExample)) out.setups = [...bak.setups, ...cur.setups.filter(s => !theirs.has(s.id) && used.has(s.id))];
+    else out.setups = [
+      ...cur.setups.filter(s => !isExample(s) || theirs.has(s.id) || used.has(s.id)).map(s => isExample(s) ? theirs.get(s.id) || s : s),
+      ...bak.setups.filter(s => !mine.has(s.id))
+    ];
+  }
+
+  out.instruments = { ...cur.instruments };
+  for (const [sym, b] of Object.entries(bak.instruments || {})) {
+    const row = { ...(cur.instruments[sym] || {}) }, def = D.instruments[sym] || {};
+    for (const k of ["rt", "risk", "pv"]) if (b && !blank(b[k]) && (blank(row[k]) || row[k] === def[k])) row[k] = b[k];
+    out.instruments[sym] = row;
+  }
+  for (const k of ["defaultRT", "defaultRisk"]) if (!cur[k] && bak[k]) out[k] = bak[k];
+  for (const k of ["mistakes", "emotions"]) if (Array.isArray(bak[k])) out[k] = same(cur[k], D[k]) ? bak[k] : [...new Set([...cur[k], ...bak[k]])];
+  return out;
+}
+// Returns what changed, for the "Restored …" message.
+function restoreSettings(bak) {
+  if (!bak) return { setups: 0, other: false };
+  const before = settings(), merged = mergeSettings(before, bak);
+  // With nothing saved here yet, the rest (theme, currency, column layouts) comes from the backup too.
+  const after = Store.state.settings ? merged : { ...merged, ...bak, setups: merged.setups, instruments: merged.instruments, mistakes: merged.mistakes, emotions: merged.emotions };
+  const old = new Map(before.setups.map(s => [s.id, JSON.stringify(s)]));
+  Store.saveSettings(after);
+  const rest = s => JSON.stringify(Object.keys(DEFAULT_SETTINGS).filter(k => k !== "setups").map(k => s[k]));
+  return { setups: after.setups.filter(s => old.get(s.id) !== JSON.stringify(s)).length, other: rest(before) !== rest(after) };
+}
 function restoreBackup(file) {
   if (!file) return;
   file.text().then(txt => {
@@ -2269,11 +2309,13 @@ function restoreBackup(file) {
       Store.saveDay(d, { fills: [...(cur.fills || []), ...(doc.fills || []).filter(f => !keys.has(f.k))], journal: { ...(doc.journal || {}), ...(cur.journal || {}) }, ann: { ...(doc.ann || {}), ...(cur.ann || {}) } }); n++;
     }
     for (const [id, nt] of Object.entries(o.notes || {})) if (!Store.state.notes[id]) Store.saveNote(id, nt);
+    const set = restoreSettings(o.settings); // before the images, so a bad one can't block it
     for (const [id, g] of Object.entries(o.gallery || {})) if (Store.importGallery(id, g)) imgs++;
     for (const [id, sh] of Object.entries(o.shots || {})) if (!Store.state.shots[id]) Store.saveShot(id, sh);
-    if (o.settings && !Store.state.settings) Store.saveSettings(o.settings);
-    recompute(); UI.toast(`Restored ${n} days${imgs ? " and " + imgs + " images" : ""}`);
-  }).catch(e => UI.toast("Couldn't restore: " + e.message));
+    const count = (x, word) => x + " " + word + (x === 1 ? "" : "s");
+    const parts = [count(n, "day"), set.setups && count(set.setups, "setup"), set.other && "settings", imgs && count(imgs, "image")].filter(Boolean);
+    recompute(); UI.toast("Restored " + (parts.length > 1 ? parts.slice(0, -1).join(", ") + " and " : "") + parts[parts.length - 1]);
+  }).catch(e => { recompute(); UI.toast("Couldn't restore: " + e.message); });
 }
 
 /* ---------- Sample data so people can explore before importing ---------- */
