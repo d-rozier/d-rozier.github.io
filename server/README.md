@@ -1,8 +1,18 @@
 # Journal sync server
 
-A small program that runs on your own computer, serves the trading journal at <http://localhost:8765> and saves to a MariaDB or MySQL database, so several computers can share one journal.
+The sync server is a small program that runs on your own computer, serves the trading journal at <http://localhost:8765> and saves to a MariaDB or MySQL database, so several computers can share one journal. The MySQL ( or MariaDB ) server can be local or over a network like Tailnet.
 
-The journal saves in your browser first, as before, then syncs in the background. It keeps working if the server or the NAS is unreachable, and catches up later. The public site never syncs. How it works: [sync plan](../docs/journal-sync-plan.md).
+ 
+```text
+┌───────────────────────┐        ┌────────────────┐               ┌────────────┐
+│ [1] Web browser       │  HTTP  │ [2] Python     │      SQL      │ [3] MySQL  │
+│ http://localhost:8765 │───────►│     program    │──────────────►│     server │
+│                       │◄───────│ (runs locally) │◄──────────────│            │
+└───────────────────────┘        └────────────────┘  Tailnet or   └────────────┘
+└───────────────── your computer ─────────────────┘ local network
+```
+
+The journal saves in your browser first, as before, then syncs in the background. It keeps working if the server or the NAS is unreachable, and catches up later.
 
 ## What you need
 

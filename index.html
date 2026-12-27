@@ -957,8 +957,7 @@ const Store = (() => {
    IndexedDB stays the working copy. Records kept alongside it:
      sync:meta          { db, last }   which database, and the last change number fetched
      sync:b:<key>       { v, val }     version and value at the last sync, for three-way merges
-     sync:p:<key>       time           changed here and not yet sent
-   See docs/journal-sync-plan.md. */
+     sync:p:<key>       time           changed here and not yet sent */
 const Sync = (() => {
   const on = !!document.querySelector('meta[name="journal-sync"]');
   const status = { state: "start", waiting: 0, lastOk: 0, error: "" };

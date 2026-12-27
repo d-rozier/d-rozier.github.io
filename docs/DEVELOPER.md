@@ -98,7 +98,7 @@ The server adds `<meta name="journal-sync">` to the page, which turns on the `Sy
 | `sync:b:<key>` | `{ v, val }`: version and value at the last sync, used for three-way merges. Screenshots keep only a fingerprint |
 | `sync:p:<key>` | Time of a change not yet sent |
 
-Gallery entries synced from another computer have `sha` instead of `blob`, and `gallerySrc` loads them from `/api/images/<sha>`. See [the sync plan](journal-sync-plan.md) and [the server README](../server/README.md).
+Gallery entries synced from another computer have `sha` instead of `blob`, and `gallerySrc` loads them from `/api/images/<sha>`. See [the server README](../server/README.md).
 
 ### localStorage
 
