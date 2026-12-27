@@ -12,9 +12,9 @@ It is built for intraday futures traders (ES, NQ and their micros especially), b
 
 Your journal stays on your device.
 
-- Trades, journal notes, tags, settings and screenshots are saved in your browser's **IndexedDB** storage. A few display preferences (filters, chart units) are kept in `localStorage`. None of it is sent to a server, because there is no server: the site is static files.
+- Trades, journal notes, tags, settings and screenshots are saved in your browser's **IndexedDB** storage. A few display preferences (filters, chart units) are kept in `localStorage`. None of it is sent to a server: the public site has no server, just static files.
 - Because the data lives in one browser on one device, **clearing your browser data deletes your journal**. Use **Settings → Export backup (JSON)** regularly. The backup includes your screenshots, and you can restore it on another computer.
-- **Optional, for your own computers:** you can run the small sync server in [`server/`](../server/README.md) on each computer. The journal then also saves to your own MariaDB or MySQL database, such as one on a NAS, so all your computers share one journal. It only works when you open the journal from that server at `http://localhost:8765`. The public site never syncs.
+- **Optional, to store your data on your own database server:** you can run the small sync server in [`server/`](../server/README.md) on your computer. The journal then also saves to your own MySQL or MariaDB database. Run it on several computers and they share one journal. It only works when you open the journal from that server at `http://localhost:8765`. The public site never syncs.
 - On phones, add the journal to your Home Screen. Some in-app browsers (Reddit, Instagram and others) can wipe site data, and the journal warns you about this.
 
 What the page does load from elsewhere:

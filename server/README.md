@@ -1,6 +1,8 @@
 # Journal sync server
 
-The sync server is a small program that runs on your own computer, serves the trading journal at <http://localhost:8765> and saves to a MariaDB or MySQL database, so several computers can share one journal. The MySQL ( or MariaDB ) server can be local or over a network like Tailnet.
+**Optional.** The journal works without this. Use it if you want to store your data on your own MySQL or MariaDB server. It also lets several computers share one journal.
+
+The sync server is a small program that runs on your own computer, serves the trading journal at <http://localhost:8765> and saves to your database. The MySQL (or MariaDB) server can be on the same computer, or on another one reached over your local network or Tailscale.
 
  
 ```text
@@ -12,15 +14,15 @@ The sync server is a small program that runs on your own computer, serves the tr
 └───────────────── your computer ─────────────────┘ local network
 ```
 
-The journal saves in your browser first, as before, then syncs in the background. It keeps working if the server or the NAS is unreachable, and catches up later.
+The journal saves in your browser first, as before, then syncs in the background. It keeps working if the sync server or the database server is unreachable, and catches up later.
 
 ## What you need
 
 - Python 3.8 or later, on a Mac or in WSL on Windows.
   - Mac: run `python3 --version` in Terminal. If macOS offers to install the command line developer tools, accept, then run it again.
   - WSL: on Ubuntu or Debian you may also need `sudo apt install python3-venv`.
-- A MariaDB or MySQL database this computer can reach, over Tailscale or your home network. To use Tailscale, it must be installed and connected on this computer.
-- A copy of this repo on each computer, on the `feature/mysql-sync` branch or a branch that includes it.
+- A MariaDB or MySQL database, on this computer or one it can reach over Tailscale or your home network. To use Tailscale, it must be installed and connected on this computer.
+- A copy of this repo on each computer.
 
 Run all the commands below from the repo folder.
 
@@ -44,7 +46,7 @@ GRANT ALL PRIVILEGES ON journal.* TO 'journal'@'%';
 cp server/env.example server/.env
 ```
 
-Open `server/.env` in an editor and fill in the address and password. To switch between the Tailscale and home network address later, change `DB_HOST` and restart.
+Open `server/.env` in an editor and fill in the address and password. If the database is on this computer, use `127.0.0.1`. In WSL that normally means WSL itself, not Windows. To switch between the Tailscale and home network address later, change `DB_HOST` and restart.
 
 `.env` holds your password as plain text. Git ignores it, so don't rename it or copy the password into `env.example`.
 
@@ -66,9 +68,9 @@ The first connection creates three tables: `journal_items`, `journal_image_parts
 |---|---|
 | `server/.env is missing` | Do step 2. |
 | `Fill in … in server/.env` | Add the values it names. |
-| `Database: can't connect` | Check `server/.env`, that Tailscale is connected, and that the NAS is on. |
-| Badge says **Can't reach the server** | The server isn't running on this computer. Start it with step 3. Your changes are kept in the browser meanwhile. |
-| Badge says **Sync problem** | **Settings → Sync** shows the reason. Usually the database is unreachable: check the terminal running the server. |
+| `Database: can't connect` | Check `server/.env` and that the database server is running. If it's on another computer, check the network or Tailscale connection too. |
+| Badge says **Can't reach the server** | Either the sync server isn't running on this computer, or it can't reach the database. **Settings → Sync** shows which. Start the sync server with step 3, or check the database as in the row above. Your changes are kept in the browser meanwhile. |
+| Badge says **Sync problem** | Something other than a lost connection went wrong. **Settings → Sync** shows the reason. |
 | `Too large to sync: …` | That day or note is over the server's 700 KB limit, usually from very long notes. It stays in this browser and keeps waiting. Shorten the notes to sync it. |
 | `… missing from this backup` when exporting | Some images couldn't be downloaded from the server. Export again once the badge says **Synced**. |
 | The journal is empty or out of date | Open <http://localhost:8765>, not the public site or another address. Each address has its own storage. |

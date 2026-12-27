@@ -95,6 +95,8 @@ To write a plan before you've traded, pick a date and click **+ Journal entry**.
 
 Restoring a backup is also how you move your journal to another computer or browser.
 
+Optional: to keep your journal in your own MySQL or MariaDB database, see the [sync server](../server/README.md).
+
 ## Find your way around
 
 | Page | What it's for |

@@ -1,4 +1,4 @@
-"""Checks that this computer can reach and use the journal database on the NAS.
+"""Checks that this computer can reach and use the journal database.
 
 Run from the repo folder, on Mac or WSL:  python3 server/db_test.py
 
@@ -47,11 +47,11 @@ def greeting(host, port):
             head = read_exact(s, 4)
             body = read_exact(s, int.from_bytes(head[:3], "little"))
     except socket.gaierror:
-        fail(f"Can't find a machine called {host}.", "Check the name, or use the NAS's 100.x.y.z address from the Tailscale app.")
+        fail(f"Can't find a machine called {host}.", "Check the name, or use the database server's IP address (for Tailscale, the 100.x.y.z address in its app).")
     except ConnectionRefusedError:
-        fail("The NAS answered, but nothing is listening on that port.", "Turn on TCP/IP connections in the MariaDB 10 package, and check the port.")
+        fail("The computer answered, but nothing is listening on that port.", "Check the database server is running and the port is right. On a Synology, turn on TCP/IP connections in the MariaDB 10 package.")
     except (TimeoutError, socket.timeout):
-        fail("No answer.", "Check Tailscale is connected on both machines, and that the Synology firewall allows the port.")
+        fail("No answer.", "Check the database server is on and its firewall allows the port. If you use Tailscale, check it's connected on both machines.")
     except OSError as e:
         fail(f"Couldn't connect: {e}")
     if body[:1] == b"\xff":
@@ -102,7 +102,7 @@ def main():
         sys.exit("This needs Python 3.8 or later.")
     pymysql = load_pymysql()
     print("Journal database test\n")
-    host = ask("NAS Tailscale name or 100.x address")
+    host = ask("Database server address (127.0.0.1 if it's on this computer)")
     if not host:
         sys.exit("An address is needed.")
     port = int(ask("Port", "3306"))
@@ -125,7 +125,7 @@ def main():
     ca, cb = a.cursor(), b.cursor()
     ca.execute("SELECT USER(), @@max_allowed_packet")
     seen_as, packet = ca.fetchone()
-    ok(f"Logged in. The NAS sees this computer as {seen_as}")
+    ok(f"Logged in. The database server sees this computer as {seen_as}")
 
     print(f"        Largest message the server accepts: {packet / 1048576:g} MB")
 

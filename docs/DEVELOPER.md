@@ -7,7 +7,7 @@ Line numbers below are as of commit `1b7a85f` and will drift. Search for the sec
 ## The shape of it
 
 - **One file.** The whole app is `index.html`, with no build step, no package manager and no framework. Plain JavaScript renders HTML strings into a few container elements.
-- **No server.** All data lives in the browser (IndexedDB, plus a few `localStorage` preferences).
+- **No server needed.** All data lives in the browser (IndexedDB, plus a few `localStorage` preferences). Optionally, users can also store it in their own MySQL or MariaDB database with [`server/`](../server/README.md).
 - **Bundled libraries.** Chart.js 4.6.1 and html2canvas 1.4.1 are pasted in, minified, as their own `<script>` blocks.
 - **External requests:** Google Fonts (Inter) and GoatCounter analytics, both in `<head>`.
 
