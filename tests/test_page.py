@@ -203,7 +203,11 @@ class JournalTest(unittest.TestCase):
         self.assertEqual(self.trade_count(new), 0)
         self.restore(new, backup)
         self.expect_toast(new, re.compile("^Restored "))
+        self.wait_until_saved(new, days=2)
+        new.reload()
         self.assertEqual(self.trade_count(new), 2)
+        expect(new.locator("#day-2026-03-10 .day-h")).to_contain_text("Net P&L $96.00")
+        expect(new.locator("#day-2026-03-11 .day-h")).to_contain_text("Net P&L -$54.00")
         expect(new.locator(plan)).to_have_value("Wait for the open")
 
     def test_restore_twice_adds_nothing(self):
