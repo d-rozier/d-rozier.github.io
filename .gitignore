@@ -1,2 +1,18 @@
+# Trade exports and journal backups
 *.csv
+trade-journal-backup-*.json
 
+# Passwords and local settings
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Test browser
+tests/.browsers/
+
+# Leftovers
+*.orig
+.DS_Store
