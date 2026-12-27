@@ -1,2 +1,35 @@
+# Trade exports and journal backups
 *.csv
+
+# Passwords and local settings
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Test browser
+tests/.browsers/
+
+# Editor Artifacts
+*.orig
+
+# Macintosh File system
+.DS_Store
+
+# Vi
+*.swp
+*.swo
+*.swn
+*~
+.*.un~
+Session.vim
+.netrwhist
+tags
+
+# Sublime Text
+*.sublime-workspace
+*.sublime-project
+.sublime-cache/
 
