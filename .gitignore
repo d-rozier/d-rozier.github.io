@@ -1,6 +1,5 @@
 # Trade exports and journal backups
 *.csv
-trade-journal-backup-*.json
 
 # Passwords and local settings
 .env
@@ -13,6 +12,24 @@ __pycache__/
 # Test browser
 tests/.browsers/
 
-# Leftovers
+# Editor Artifacts
 *.orig
+
+# Macintosh File system
 .DS_Store
+
+# Vi
+*.swp
+*.swo
+*.swn
+*~
+.*.un~
+Session.vim
+.netrwhist
+tags
+
+# Sublime Text
+*.sublime-workspace
+*.sublime-project
+.sublime-cache/
+
