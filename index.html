@@ -435,11 +435,19 @@ const Core = (() => {
   const MONTH_CODES = "FGHJKMNQUVXZ";
 
   // option contracts are stored as "SPY 600C 12/31/26" (underlying, strike + C/P, expiration)
-  const OPT_RE = /^([A-Z][A-Z0-9.]{0,5}) (\d+(?:\.\d+)?)([CP]) (\d{2})\/(\d{2})\/(\d{2})$/;
+  // typed by hand it can vary: "SPY 600P 12/31/2026", "SPY 1/5/27 Put $600", "SPY 600 put 1/5/27"
+  const OPT_RE = /^([A-Z][A-Z0-9.]{0,5}) \$?(\d+(?:\.\d+)?) ?(C|P|CALLS?|PUTS?) (\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})$/;
+  const OPT_RE2 = /^([A-Z][A-Z0-9.]{0,5}) (\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2}) (?:\$?(\d+(?:\.\d+)?) ?(C|P|CALLS?|PUTS?)|(C|P|CALLS?|PUTS?) \$?(\d+(?:\.\d+)?))$/;
   function parseOpt(symbol) {
-    const m = String(symbol || "").trim().toUpperCase().match(OPT_RE);
-    return m ? { und: m[1], strike: +m[2], cp: m[3], exp: `20${m[6]}-${m[4]}-${m[5]}` } : null;
+    const s = String(symbol || "").trim().toUpperCase().replace(/\s+/g, " ").replace(/ ?\/ ?/g, "/");
+    let m = s.match(OPT_RE), und, strike, cp, mo, d, y;
+    if (m) [, und, strike, cp, mo, d, y] = m;
+    else if ((m = s.match(OPT_RE2))) { [, und, mo, d, y] = m; strike = m[5] || m[8]; cp = m[6] || m[7]; }
+    else return null;
+    if (+mo < 1 || +mo > 12 || +d < 1 || +d > 31) return null;
+    return { und, strike: +strike, cp: cp[0], exp: `20${y.slice(-2)}-${mo.padStart(2, "0")}-${d.padStart(2, "0")}` };
   }
+  const canonOpt = s => { const o = parseOpt(s); if (!o) return null; const [y, mo, d] = o.exp.split("-"); return optSymbol(o.und, o.strike, o.cp, y, mo, d); };
   function optSymbol(und, strike, cp, y, mo, d) {
     const st = String(+(+strike).toFixed(3)), yy = String(y).slice(-2).padStart(2, "0");
     return `${String(und).toUpperCase()} ${st}${cp} ${String(mo).padStart(2, "0")}/${String(d).padStart(2, "0")}/${yy}`;
@@ -831,7 +839,7 @@ const Core = (() => {
     return { parts, score };
   }
 
-  return { parseCSV, importFills, buildTrades, enrich, stats, edgeScore, rootOf, pointValue, parseTime, hash, POINT_VALUES, mapHeaders, num, parseOpt, optSymbol, isOptRoot, knownPV };
+  return { parseCSV, importFills, buildTrades, enrich, stats, edgeScore, rootOf, pointValue, parseTime, hash, POINT_VALUES, mapHeaders, num, parseOpt, canonOpt, optSymbol, isOptRoot, knownPV };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 
@@ -2005,8 +2013,8 @@ function manualForm() {
   const accts = [...new Set(App.trades.map(t => t.account))];
   $("#imp-body").innerHTML = `<div class="kv" style="grid-template-columns:repeat(2,minmax(0,1fr))">
     <label class="f">Account<input class="inp" id="m-acct" value="${esc(accts[0] || "Default")}"></label>
-    <label class="f">Symbol<input class="inp" id="m-sym" value="ESZ6" placeholder="ESZ6"></label>
-    <label class="f">Side<select class="sel" id="m-side"><option value="B">Long</option><option value="S">Short</option></select></label>
+    <label class="f">Symbol<input class="inp" id="m-sym" value="ESZ6" placeholder="ESZ6"><span class="small muted">Options: GOOGL 300P 01/15/27</span></label>
+    <label class="f">Side<select class="sel" id="m-side"><option value="B">Long</option><option value="S">Short</option></select><span class="small muted">Bought a call or a put? Pick Long.</span></label>
     <label class="f">Contracts<input class="inp" id="m-qty" value="1" inputmode="decimal"></label>
     <label class="f">Entry time<input type="datetime-local" step="1" class="inp" id="m-et" value="${local}"></label>
     <label class="f">Entry price<input class="inp" id="m-ep" inputmode="decimal"></label>
@@ -2021,7 +2029,9 @@ function manualForm() {
     if (!(qty > 0) || !(ep > 0) || !(xp > 0) || !et || !xt || !g("m-sym")) { UI.toast("Fill in symbol, contracts, times and prices"); return; }
     if (xt < et) { UI.toast("Exit time is before entry time"); return; }
     const comm = g("m-comm") === "" ? null : Math.abs(+g("m-comm")) / 2;
-    const acct = g("m-acct") || "Default", sym = g("m-sym").toUpperCase(), o = "manual-" + uid();
+    const acct = g("m-acct") || "Default", typed = g("m-sym").toUpperCase(), sym = Core.canonOpt(typed) || typed, o = "manual-" + uid();
+    // looks like an option but can't be read: adding it would count $1 per point instead of $100
+    if (sym === typed && !Core.parseOpt(typed) && (/\b(CALLS?|PUTS?)\b/.test(typed) || /\s\$?\d+(\.\d+)?[CP]\b/.test(typed))) { UI.toast("Type options like this: GOOGL 300P 01/15/27"); return; }
     const mk = (sd, p, t) => ({ k: Core.hash([acct, sym, sd, qty, p, t, o].join("|")), a: acct, s: sym, side: sd, q: qty, p, t, o, c: comm });
     commitFills([mk(side, ep, et), mk(side === "B" ? "S" : "B", xp, xt)], 1);
   };
@@ -2442,7 +2452,7 @@ const Imp = (() => {
   function optFromText(raw) {
     let s = String(raw || "").toUpperCase().trim().replace(/\s+/g, " ").replace(/^[-.]/, "");
     if (!s) return null;
-    if (Core.parseOpt(s)) return s;
+    const canon = Core.canonOpt(s); if (canon) return canon;
     const yr = y => (String(y).length === 2 ? 2000 + +y : +y);
     let m = s.match(/^([A-Z][A-Z0-9.]{0,5}) ?(\d{2})(\d{2})(\d{2})([CP])(\d{8})$/);                              // OCC: SPY261231C00600000
     if (m) return Core.optSymbol(m[1], +m[6] / 1000, m[5], 2000 + +m[2], +m[3], +m[4]);
