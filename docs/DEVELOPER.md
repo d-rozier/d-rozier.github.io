@@ -119,6 +119,28 @@ Gallery blobs are turned into data URLs. Restoring (the live `restoreBackup`) **
 - **Sample data** (`loadSample`) generates 30 weekdays of ES fills under the account `Sample account` with a fixed random seed. `removeSample` deletes exactly those.
 
 
+## Running the tests
+
+`tests/test_page.py` opens the journal in Chromium. It checks that every page in the side menu opens without JavaScript errors, and that importing a CSV, reloading, backups and sample data work. It doesn't cover each broker's CSV format.
+
+GitHub runs the tests on every push and pull request (`.github/workflows/tests.yml`). To run them yourself, use Python 3.10 or later on a Mac or in WSL. Set up once, from the repo folder:
+
+```
+python3 -m venv tests/.venv
+tests/.venv/bin/pip install -r tests/requirements.txt
+PLAYWRIGHT_BROWSERS_PATH=tests/.browsers tests/.venv/bin/playwright install chromium
+```
+
+Then run:
+
+```
+PLAYWRIGHT_BROWSERS_PATH=tests/.browsers tests/.venv/bin/python tests/test_page.py -v
+```
+
+If Chromium can't start in WSL because of missing libraries, run `sudo tests/.venv/bin/playwright install-deps chromium`.
+
+The tests use their own browser profile, so they don't touch your journal. They block requests to other sites, so they don't count as visits.
+
 ## Cleanup opportunities
 
 - Delete the dead copies in the override table, and `Core.importFills` with its `ALIASES`/`mapHeaders`, then merge the public-edition sections into the main code.
