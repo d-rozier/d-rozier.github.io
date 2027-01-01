@@ -146,6 +146,54 @@ Browsers keep their own copies, so a restore merges with them:
 
 To go back to exactly what's in the backup, clear each browser's own copy between steps 1 and 3: close the journal, then delete the stored data for `localhost` in the browser's site data settings. This also loses any changes that were still waiting to sync, and the stored data of anything else you run at `localhost`.
 
+## Disaster recovery
+
+Your journal is in up to three places: the database, each browser that has synced it, and your backup files. Any one of them can bring most or all of it back.
+
+**First, whatever happened:** don't use **Reset this browser** or clear browser data, unless a step here says to. A browser's copy may be the newest one you have. If a browser still shows your journal, use **Settings → Export backup (JSON)** there and keep the file.
+
+| What happened | What to do |
+|---|---|
+| A computer was lost or replaced | [Set up the new computer](#set-up-a-new-computer) |
+| The database or its server was lost, or its data is damaged | [Rebuild the database](#rebuild-the-database) |
+| You deleted something by mistake | [Restore a database backup](#restore-a-database-backup) from before the deletion. Or use **Settings → Restore backup** with an older JSON backup, which merges and is simpler |
+| You lost both the computer and the database | Rebuild the database first, then set up the new computer |
+
+### Set up a new computer
+
+The database still has everything that was synced.
+
+1. Get a copy of this repo, then do steps [2](#2-add-your-details-on-each-computer) and [3](#3-start-it) above.
+2. Open <http://localhost:8765>. The journal downloads.
+
+Changes that were waiting to sync on the lost computer are gone, unless you have a JSON backup from it. If the computer was stolen, change the database password, because `.env` holds it as plain text. Then update `.env` on your other computers.
+
+### Rebuild the database
+
+1. Stop the server on every computer.
+2. Install MariaDB or MySQL if needed, then [create the database](#1-create-the-database-once). If the old database still exists but is damaged, create the new one under another name, and keep the old one until you've finished.
+3. Update `server/.env` on each computer if the address, password or database name changed.
+4. Load your newest `.sql.gz` file, as in [Restore a database backup](#restore-a-database-backup), using the new address and database name. **No backup file?** Skip this step: the server creates empty tables when it starts.
+5. Start the server on the computer with the most complete journal, and open <http://localhost:8765>. Its browser sends its copy to the database. Wait for the badge to say **Synced**.
+6. Do the same on each other computer, one at a time. Anything only they have is added.
+7. If something is still missing, use **Settings → Restore backup** with a JSON backup. It merges, so nothing is duplicated.
+
+Without a database backup, a screenshot comes back only from the browser it was added in, or from a JSON backup that includes it.
+
+### Check that it worked
+
+- The badge says **Synced** on every computer.
+- The number of trades, the net P&L and your latest entries are what you expect.
+- Some older screenshots open.
+- Run `backup.py` again, and copy the new file to another device.
+
+### Be ready
+
+- Run `backup.py` regularly, and keep copies on another device, not on the database server.
+- Export a JSON backup now and then as well. It doesn't need a database to restore.
+- Keep the details in `.env` in a password manager. They aren't in the backups or in Git.
+- Practice once: load a backup into a spare database, so you know the steps work before you need them.
+
 ## Files in this folder
 
 | File | What it is |
