@@ -100,6 +100,8 @@ The server adds `<meta name="journal-sync">` to the page, which turns on the `Sy
 
 Gallery entries synced from another computer have `sha` instead of `blob`, and `gallerySrc` loads them from `/api/images/<sha>`. See [the server README](../server/README.md).
 
+**Database backups:** `server/backup.py` writes the three `journal_` tables as gzipped SQL, all read in one consistent snapshot, with one `INSERT` per row and images as hex. Restoring moves the change counter back, so browsers holding a higher `last` would miss new changes. The file therefore ends by giving `db_id` a new random value as it's restored, which makes every browser run `startOver`. This is separate from the JSON backup file below.
+
 ### localStorage
 
 Display preferences only, all prefixed `tj.`: `tj.filters`, `tj.reportTab`, `tj.galSort`, `tj.kpiUnit`, `tj.calUnit`, `tj.timeBucket`, `tj.u.<chart>` (money or R per chart), and `tj.inst.seen` / `tj.inst.after` / `tj.inst.done` (Add to Home Screen prompts).
