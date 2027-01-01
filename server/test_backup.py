@@ -72,6 +72,17 @@ class BackupTest(unittest.TestCase):
             for sql in filter(str.strip, statements):
                 con.cursor().execute(sql)
 
+    def test_an_interrupted_import_can_carry_on_without_losing_rows(self):
+        """phpMyAdmin may stop at a time limit and carry on with a new connection."""
+        before = self.rows()
+        with gzip.open(backup.backup(self.db, self.folder), "rt", encoding="utf-8", newline="") as f:
+            statements = [s for s in f.read().split(";\n") if s.strip()]
+        for part in (statements[:6], statements[6:]):  # stops among the first table's rows
+            with contextlib.closing(pymysql.connect(**self.db.args, autocommit=True)) as con:
+                for sql in part:
+                    con.cursor().execute(sql)
+        self.assertEqual([r[:5] for r in self.rows()[0]], [r[:5] for r in before[0]])
+
     def test_restore_brings_everything_back(self):
         self.db.save_image(SHA, IMAGE)  # only here, as it's slow to send over a home network
         self.addCleanup(self.delete_images)
@@ -164,6 +175,20 @@ class BackupTest(unittest.TestCase):
     def test_no_connection(self):
         db = server.Database({**self.config, "host": "127.0.0.1", "port": 1})
         self.assertFriendly(self.run_main(db)[1], "Can't back up the database")
+
+    def test_connection_lost_partway(self):
+        real = backup.literal
+
+        def lose_connection(con, value):
+            con._rfile = io.BytesIO()  # what PyMySQL sees when the server goes away
+            return real(con, value)
+
+        with mock.patch.object(backup, "literal", lose_connection):
+            self.assertFriendly(self.run_main(self.db)[1], "Lost connection")
+
+    def test_ctrl_c_partway(self):
+        with mock.patch.object(backup, "literal", side_effect=KeyboardInterrupt):
+            self.assertFriendly(self.run_main(self.db)[1], "Nothing was saved")
 
     def test_a_python_without_pymysql_says_what_to_run(self):
         r = subprocess.run([sys.executable, "-S", backup.__file__], capture_output=True, text=True, timeout=30)

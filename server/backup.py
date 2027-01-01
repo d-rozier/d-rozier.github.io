@@ -16,7 +16,6 @@ import time
 
 try:
     import pymysql
-    import pymysql.cursors
 except ModuleNotFoundError:
     sys.exit("PyMySQL isn't available. Start the server once with ./server/start.sh, then run:\n"
              "  server/.venv/bin/python server/backup.py")
@@ -25,6 +24,7 @@ import server
 
 FOLDER = os.path.join(server.HERE, "backups")
 NO_SUCH_TABLE = 1146
+BATCH = 8  # rows per query, so large screenshots don't fill memory
 
 
 def literal(con, value):
@@ -42,16 +42,21 @@ def write_sql(db, out):
             cur.execute("START TRANSACTION WITH CONSISTENT SNAPSHOT")  # all tables from the same moment
         out.write("-- Trading journal backup. Restoring it replaces the journal tables.\n"
                   "SET NAMES utf8mb3;\nSET SESSION time_zone = '+00:00', sql_mode = '';\n")
-        for table in (db.items, db.images, db.meta):
+        for table, key in ((db.items, ["item_key"]), (db.images, ["sha", "part"]), (db.meta, ["name"])):
             with con.cursor() as cur:
                 cur.execute(f"SHOW CREATE TABLE {table}")
-                create = cur.fetchone()[1]
-            out.write(f"DROP TABLE IF EXISTS {table};\n{create};\nSTART TRANSACTION;\n")
-            with con.cursor(pymysql.cursors.SSCursor) as cur:  # a row at a time: screenshots can be large
-                cur.execute(f"SELECT * FROM {table}")
-                for row in cur:
-                    out.write(f"INSERT INTO {table} VALUES ({', '.join(literal(con, v) for v in row)});\n")
-            out.write("COMMIT;\n")
+                # No transaction around the rows: phpMyAdmin can stop an import and carry on with a
+                # new connection, which would lose the rows that weren't committed.
+                out.write(f"DROP TABLE IF EXISTS {table};\n{cur.fetchone()[1]};\n")
+                # Not PyMySQL's SSCursor, which hides the real error if the connection is lost
+                cur.execute(f"SELECT {', '.join(key)} FROM {table} ORDER BY {', '.join(key)}")
+                keys = cur.fetchall()
+                match = "(" + " AND ".join(f"{k} = %s" for k in key) + ")"
+                for i in range(0, len(keys), BATCH):
+                    batch = keys[i:i + BATCH]
+                    cur.execute(f"SELECT * FROM {table} WHERE " + " OR ".join([match] * len(batch)), [v for k in batch for v in k])
+                    for row in cur.fetchall():
+                        out.write(f"INSERT INTO {table} VALUES ({', '.join(literal(con, v) for v in row)});\n")
         # The change counter has gone back, so browsers must start their sync over. A new ID
         # tells them to. It's made during the restore, so restoring a file twice gives two IDs.
         out.write(f"UPDATE {db.meta} SET n = FLOOR(RAND() * POW(2, 48)) WHERE name = 'db_id';\n")
@@ -92,13 +97,12 @@ def main():
         if e.args[0] == NO_SUCH_TABLE:
             sys.exit("There's no journal in this database yet. Start the server once to create it, or check DB_NAME in server/.env.")
         sys.exit(f"Can't back up the database: {e.args[-1]}. Nothing was saved.")
+    except KeyboardInterrupt:
+        sys.exit("\nStopped. Nothing was saved.")
     except OSError as e:
         sys.exit(f"Can't save the backup: {e.strerror or e}. Nothing was saved.")
     print(f"Saved {path} ({os.path.getsize(path) / 1e6:.1f} MB)")
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    except KeyboardInterrupt:
-        sys.exit("\nStopped. Nothing was saved.")
+    main()

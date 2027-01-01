@@ -118,7 +118,7 @@ It saves everything in the database, screenshots included, to a file named with 
 - The file holds your whole journal and isn't encrypted, so keep it private.
 - Copy it to another device too. In `server/backups` it's lost if this computer is.
 - Changes still waiting in a browser aren't in the database yet. Check that the badge says **Synced** first.
-- Old backups are never deleted. Remove the ones you don't need.
+- Old backups are never deleted. Remove the ones you don't need, and any `.part` file, which is an unfinished backup.
 
 **Export backup** in the journal's Settings is still useful: it restores from the journal itself, and merges instead of replacing.
 
@@ -128,19 +128,21 @@ It saves everything in the database, screenshots included, to a file named with 
 
 1. Stop the server on every computer.
 2. Load the file into the journal database, in one of these ways:
-   - **phpMyAdmin:** select the `journal` database, then **Import**, and choose the `.sql.gz` file. If it's over the upload limit, use the other way.
+   - **phpMyAdmin:** select the `journal` database, then **Import**, and choose the `.sql.gz` file. Untick the option that allows the import to be interrupted. If the file is over the upload limit, or the import runs out of time, use the other way.
    - **Command line**, with the `mysql` or `mariadb` program installed, and your own file name and database address:
      ```
      gunzip -c server/backups/2027-01-31-183000-journal.sql.gz | mysql -h 192.168.1.10 -u journal -p journal
      ```
+     If `DB_PORT` in your `.env` isn't 3306, add `-P` and the port.
 3. Start the server again on each computer. Each browser notices the restore and syncs from the beginning.
 
-If the import stops partway, run it again before starting the server.
+If the import stops partway, don't resume it. Import the whole file again from the beginning, before starting the server.
 
 Browsers keep their own copies, so a restore merges with them:
 
-- Entries deleted since the backup come back.
-- Entries and edits still in a browser are kept, and sent to the database again.
+- Things deleted since the backup come back.
+- Entries and edits still in a browser are kept, and sent to the database again. If a text has changed since the backup, both versions are kept, with a "from another computer" line between them.
+- A screenshot added since the backup may be missing until the computer it was added on syncs again.
 
 To go back to exactly what's in the backup, clear each browser's own copy between steps 1 and 3: close the journal, then delete the stored data for `localhost` in the browser's site data settings. This also loses any changes that were still waiting to sync, and the stored data of anything else you run at `localhost`.
 
