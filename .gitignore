@@ -33,3 +33,6 @@ tags
 *.sublime-project
 .sublime-cache/
 
+#Compressed database backup files
+*.gz
+
