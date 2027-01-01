@@ -12,8 +12,9 @@ It is built for intraday futures traders (ES, NQ and their micros especially), b
 
 Your journal stays on your device.
 
-- Trades, journal notes, tags, settings and screenshots are saved in your browser's **IndexedDB** storage. A few display preferences (filters, chart units) are kept in `localStorage`. None of it is sent to a server, because there is no server: the site is static files.
+- Trades, journal notes, tags, settings and screenshots are saved in your browser's **IndexedDB** storage. A few display preferences (filters, chart units) are kept in `localStorage`. None of it is sent to a server: the public site has no server, just static files.
 - Because the data lives in one browser on one device, **clearing your browser data deletes your journal**. Use **Settings → Export backup (JSON)** regularly. The backup includes your screenshots, and you can restore it on another computer.
+- **Optional, to store your data on your own database server:** you can run the small sync server in [`server/`](../server/README.md) on your computer. The journal then also saves to your own MySQL or MariaDB database. Run it on several computers and they share one journal. It only works when you open the journal from that server at `http://localhost:8765`. The public site never syncs.
 - On phones, add the journal to your Home Screen. Some in-app browsers (Reddit, Instagram and others) can wipe site data, and the journal warns you about this.
 
 What the page does load from elsewhere:
@@ -58,6 +59,8 @@ Use a server instead of double-clicking `index.html`: the page links its manifes
 
 Your local copy has its own storage, separate from the live site's (storage is per website address), so you can experiment without touching your real journal.
 
+To share one journal between your own computers, run the sync server instead. See [`server/README.md`](../server/README.md).
+
 ## Deploying
 
 The site is published with **GitHub Pages** from the root of the `main` branch. Pushing to `main` publishes it.
@@ -75,6 +78,7 @@ The site is published with **GitHub Pages** from the root of the `main` branch. 
 | `404.html` | Not-found page and redirect for old `/trade-journal/` links |
 | `manifest.webmanifest` | Install-as-app settings |
 | `*.png`, `favicon.ico` | App icons |
+| `server/` | Optional sync server for your own computers: serves the journal locally and saves it to MariaDB or MySQL. See its [README](../server/README.md) |
 | `docs/` | This documentation |
 
 ## License

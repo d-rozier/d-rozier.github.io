@@ -7,7 +7,7 @@ Line numbers below are as of commit `1b7a85f` and will drift. Search for the sec
 ## The shape of it
 
 - **One file.** The whole app is `index.html`, with no build step, no package manager and no framework. Plain JavaScript renders HTML strings into a few container elements.
-- **No server.** All data lives in the browser (IndexedDB, plus a few `localStorage` preferences).
+- **No server needed.** All data lives in the browser (IndexedDB, plus a few `localStorage` preferences). Optionally, users can also store it in their own MySQL or MariaDB database with [`server/`](../server/README.md).
 - **Bundled libraries.** Chart.js 4.6.1 and html2canvas 1.4.1 are pasted in, minified, as their own `<script>` blocks.
 - **External requests:** Google Fonts (Inter) and GoatCounter analytics, both in `<head>`.
 
@@ -87,6 +87,20 @@ Database `trade-journal`, version 1, one object store `kv`. Keys carry a prefix:
   colMaps: { "<header signature>": { mode: "fills" | "trades", map: { field: columnIndex } } }
 }
 ```
+
+### Sync (only when served by `server/server.py`)
+
+The server adds `<meta name="journal-sync">` to the page, which turns on the `Sync` module. Every `Store` write also marks its key as waiting (`Store.setHook`), and `Sync` sends it in the background. Writes that come from the server use `Store.setItem`, which doesn't mark anything. Sync's own records share the `kv` store:
+
+| Key | Value |
+|---|---|
+| `sync:meta` | `{ db, last }`: which database, and the last change number fetched |
+| `sync:b:<key>` | `{ v, val }`: version and value at the last sync, used for three-way merges. Screenshots keep only a fingerprint |
+| `sync:p:<key>` | Time of a change not yet sent |
+
+Gallery entries synced from another computer have `sha` instead of `blob`, and `gallerySrc` loads them from `/api/images/<sha>`. See [the server README](../server/README.md).
+
+**Database backups:** `server/backup.py` writes the three `journal_` tables as gzipped SQL, all read in one consistent snapshot, with one `INSERT` per row and images as hex. Restoring moves the change counter back, so browsers holding a higher `last` would miss new changes. The file therefore ends by giving `db_id` a new random value as it's restored, which makes every browser run `startOver`. This is separate from the JSON backup file below.
 
 ### localStorage
 

@@ -1,0 +1,9 @@
+# Sync server: local Python setup and the database password
+.venv/
+__pycache__/
+.env
+
+# Database backups: they hold the whole journal
+backups/
+*.orig
+
