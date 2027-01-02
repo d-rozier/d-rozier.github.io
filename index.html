@@ -1372,11 +1372,14 @@ function pageJournal(c, banner) {
   const byDay = {};
   trades.forEach(t => (byDay[t.date] = byDay[t.date] || []).push(t));
   const [a, b] = dateRange();
+  // Days with trades, but none that match the account, symbol and setup filters
+  const traded = new Set(App.trades.map(t => t.date)), matching = new Set(filtered({ noDate: true }).map(t => t.date));
+  const filteredOut = d => traded.has(d) && !matching.has(d);
   for (const [d, doc] of Object.entries(Store.state.days)) {
     const j = doc && doc.journal || {};
-    if ((j.plan || j.review || j.mood) && d >= a && d <= b && !byDay[d]) byDay[d] = [];
+    if ((j.plan || j.review || j.mood) && d >= a && d <= b && !byDay[d] && !filteredOut(d)) byDay[d] = [];
   }
-  for (const g of Object.values(Store.state.gallery)) if (g && g.folder === "premarket" && g.date >= a && g.date <= b && !byDay[g.date]) byDay[g.date] = [];
+  for (const g of Object.values(Store.state.gallery)) if (g && g.folder === "premarket" && g.date >= a && g.date <= b && !byDay[g.date] && !filteredOut(g.date)) byDay[g.date] = [];
   let dates = Object.keys(byDay).sort().reverse();
   if (App.journalFocus) { dates = dates.filter(d => d === App.journalFocus).concat(dates.filter(d => d !== App.journalFocus)); }
   const shown = dates.slice(0, App.journalLimit);
@@ -1411,6 +1414,7 @@ function pageJournal(c, banner) {
   $("#j-new", c).onclick = () => {
     const d = $("#j-new-date").value; if (!d) return;
     if (!byDay[d]) { const doc = JSON.parse(JSON.stringify(dayDoc(d))); doc.journal = { ...(doc.journal || {}), plan: (doc.journal || {}).plan || " " }; Store.saveDay(d, doc); }
+    if (filteredOut(d)) Object.assign(App.filters, { account: "all", symbol: "all", setup: "all" });
     App.journalFocus = d; App.filters.range = "all"; render();
     setTimeout(() => { const el = $(`[data-j="${d}|plan"]`); if (el) el.focus(); }, 50);
   };
